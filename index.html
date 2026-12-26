@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- Page structure: welcome, game, and end screens, plus the pause overlay, shared dialog, and HTTP/file:// startup scripts. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Relic Runner: a 10×10 keyboard adventure game built with native JavaScript, HTML5 DOM, and CSS.">
+  <title>Relic Runner · 10×10 Adventure Game</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app" data-game-state="ready">
+    <header class="top-bar">
+      <span class="top-bar__title">Relic Runner</span>
+      <div class="top-bar__actions">
+        <button id="restart-run-button" class="text-button" type="button" hidden>Restart</button>
+        <button id="fullscreen-enter" class="text-button" type="button">Fullscreen</button>
+        <button id="fullscreen-exit" class="text-button" type="button" hidden>Exit Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Screen 1: objective and basic controls -->
+      <section id="screen-welcome" class="screen screen--welcome" aria-labelledby="welcome-title">
+        <h1 id="welcome-title" class="title">Relic Runner</h1>
+        <p class="welcome-lead">Find the goal in a 10 × 10 ruin.</p>
+
+        <p class="objective">
+          <strong>Objective:</strong> reach the goal, avoid hazards, and collect items. If your action points reach zero, you lose immediately.
+        </p>
+
+        <ul class="rules">
+          <li>Move with <strong>WASD</strong> or the <strong>arrow keys</strong>. Each move costs 1 action point; walking into a wall is free.</li>
+          <li>Click an item in your inventory to use it. Activate Stride or Jump, then click a highlighted tile to move.</li>
+          <li>Stepping onto a hazard triggers a die roll: <strong>3 or higher</strong> is safe; otherwise you lose <strong>3</strong> action points.</li>
+          <li>Reach the goal with at least <strong>1</strong> action point to win. Press <strong>ESC</strong> to pause or resume.</li>
+          <li>Items: Medkit +3 action points; Stride 8 squares; Jump 12 squares; Lucky Clover blocks a hazard and grants a free move.</li>
+        </ul>
+
+        <p class="muted">Start with 15 action points · 8 inventory slots</p>
+        <button id="start-button" class="primary-button" type="button">Start Game</button>
+      </section>
+
+      <!-- Screen 2: board, action points and inventory -->
+      <section id="screen-game" class="screen screen--game" aria-label="Game screen" hidden>
+        <div class="game-head">
+          <p id="turn-hint" class="turn-hint" role="status">WASD / Arrow keys to move · Click an inventory item to use it</p>
+          <div id="ap-panel" class="ap-display" aria-live="polite">
+            <span class="ap-display__label">Action Points</span>
+            <strong id="action-points" class="ap-display__value">15</strong>
+          </div>
+        </div>
+
+        <!--
+          AI tile asset prompt guide (graphics are drawn with CSS classes, no image files):
+          wall     .tile--wall     -> dark slate blocks, clearly impassable
+          itemTile .tile--itemTile -> pale yellow tile with a small amber diamond
+          start    .tile--start    -> pale green tile with an "S" marker
+          hazard   .tile--hazard   -> pale red tile with a circled "!" warning
+          goal     .tile--goal     -> pale gold tile with a flag
+          normal   .tile--normal   -> plain light grey floor
+          player   .player-token   -> simple round explorer marker in teal and white
+        -->
+        <div id="board" class="board" role="grid" aria-label="10 × 10 ruin map">
+          <div id="board-tiles" class="board__tiles"></div>
+          <div id="player-token" class="player-token" data-x="0" data-y="0" aria-hidden="true"></div>
+        </div>
+
+        <div class="inventory-bar">
+          <span class="inventory-label">Inventory</span>
+          <div id="inventory" class="inventory" role="group" aria-label="Inventory, up to 8 items"></div>
+          <span id="inventory-count" class="inventory-count">0 / 8</span>
+        </div>
+        <p class="game-note">Click a Medkit to use it immediately. Activate Stride / Jump, then click a highlighted tile. Lucky Clover is offered when you step on a hazard.</p>
+
+        <!-- Pause is a flag while gameState stays "playing", so input stays disabled. -->
+        <div id="pause-overlay" class="pause-overlay" hidden>
+          <div class="panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+            <h2 id="pause-title">Game Paused</h2>
+            <p>Press ESC or click a button below to continue. You can also restart this run.</p>
+            <div class="pause-actions">
+              <button id="resume-button" class="primary-button" type="button">Resume Game</button>
+              <button id="restart-pause-button" class="text-button" type="button">Restart</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <!-- Screen 3: win / lose result -->
+      <section id="screen-end" class="screen screen--end" aria-labelledby="end-title" hidden>
+        <p id="end-kicker" class="end-kicker">Adventure Over</p>
+        <h1 id="end-title" class="title">Adventure Over</h1>
+        <p id="end-message" class="end-message"></p>
+        <div id="end-stats" class="end-stats" aria-label="Run statistics"></div>
+        <button id="restart-button" class="primary-button" type="button">Play Again</button>
+      </section>
+    </main>
+
+    <!-- In-page dialog used for clover and full-inventory decisions. -->
+    <div id="dialog-layer" class="dialog-layer" hidden>
+      <div class="panel dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+        <h2 id="dialog-title" class="dialog__title"></h2>
+        <p id="dialog-message" class="dialog__message"></p>
+        <div id="dialog-choices" class="dialog__choices" hidden></div>
+        <div class="dialog__actions">
+          <button id="dialog-cancel" class="text-button" type="button"></button>
+          <button id="dialog-confirm" class="primary-button" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <noscript>This game requires JavaScript to run.</noscript>
+  <!-- HTTP(S): load the ES module entry. Browsers block module fetches from file://. -->
+  <script type="module">
+    if (window.location.protocol !== 'file:') {
+      import('./src/main.js');
+    }
+  </script>
+  <!-- Direct double-click fallback: the same sources bundled as a classic script. -->
+  <script>
+    if (window.location.protocol === 'file:') {
+      const bundle = document.createElement('script');
+      bundle.src = './compat/relic-runner.js';
+      document.body.appendChild(bundle);
+    }
+  </script>
+</body>
+</html>

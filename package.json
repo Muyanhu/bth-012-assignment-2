@@ -1,0 +1,21 @@
+{
+  "name": "relic-runner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A native JavaScript, DOM-rendered 10x10 keyboard adventure game for a software engineering course.",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:compat": "node scripts/build-compat-bundle.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . --ext .js,.mjs --max-warnings 0",
+    "lint:fix": "eslint . --ext .js,.mjs --fix",
+    "check": "npm run lint && npm test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "eslint": "^8.57.1",
+    "jsdom": "^26.1.0",
+    "vitest": "^3.2.4"
+  }
+}
